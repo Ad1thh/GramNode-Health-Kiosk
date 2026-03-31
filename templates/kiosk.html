@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GramNode — Health Kiosk</title>
+    <meta name="description" content="GramNode community health checkup kiosk">
+    <link rel="stylesheet" href="/static/css/kiosk.css">
+</head>
+<body>
+
+    <!-- ═══ TOP BAR ═══ -->
+    <div class="kiosk-topbar">
+        <div class="kiosk-brand">
+            <span class="logo">⚕</span>
+            <h1>GramNode</h1>
+            <span>Community Health Kiosk</span>
+        </div>
+        <div class="nav-links">
+            <button class="nav-link tts-toggle" id="ttsToggleBtn" onclick="GramTTS.toggle()">🔊 Voice On</button>
+            <button class="nav-link active" onclick="goToIdle()">🏠 Home</button>
+            <button class="nav-link" onclick="window.location.href='/'">📊 Admin</button>
+        </div>
+    </div>
+
+    <!-- ═══ SCREEN CONTAINER ═══ -->
+    <div class="kiosk-screen">
+
+        <!-- ── 1. WELCOME / IDLE ── -->
+        <div class="screen active" id="screen-idle">
+            <div class="welcome-card">
+                <h1 class="welcome-greeting">🙏 Swagat hai!</h1>
+                <p class="welcome-subtitle">Welcome to your community health checkup</p>
+
+                <div class="rfid-anim">
+                    <div class="rfid-waves">
+                        <div class="rfid-wave"></div>
+                        <div class="rfid-wave"></div>
+                        <div class="rfid-wave"></div>
+                    </div>
+                    <span class="rfid-card-icon">💳</span>
+                </div>
+
+                <p class="scan-instruction">Place your Health Card on the reader</p>
+                <p class="scan-hint">Your health checkup will begin automatically</p>
+            </div>
+        </div>
+
+        <!-- ── 2. REGISTRATION ── -->
+        <div class="screen" id="screen-register">
+            <div class="register-card">
+                <h2>📋 Tell Us About You</h2>
+                <p class="subtitle">Health Card: <strong id="regUidDisplay">—</strong></p>
+                <p class="subtitle" style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.3rem;">Please fill in your details so we can set up your health profile</p>
+
+                <div class="form-group">
+                    <label for="regName">Full Name *</label>
+                    <input type="text" id="regName" placeholder="Enter full name" autocomplete="off">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="regAge">Age</label>
+                        <input type="number" id="regAge" placeholder="Age" min="0" max="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="regGender">Gender</label>
+                        <select id="regGender">
+                            <option value="">Select</option>
+                            <option value="F">Female</option>
+                            <option value="M">Male</option>
+                            <option value="O">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regVillage">Village / Area</label>
+                    <input type="text" id="regVillage" placeholder="Enter village name" autocomplete="off">
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn-secondary" onclick="goToIdle()">← Back</button>
+                    <button class="btn-primary" onclick="submitRegistration()">Save & Continue →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 3. VITALS INPUT (manual fallback) ── -->
+        <div class="screen" id="screen-vitals">
+            <div class="register-card">
+                <div style="text-align: center; margin-bottom: 1.2rem;">
+                    <span style="font-size: 2.5rem;">📡</span>
+                    <h2 style="margin-top: 0.3rem;">Manual Vitals Entry</h2>
+                    <p class="subtitle">Patient: <strong id="vitalsPatientName">—</strong> &nbsp;|&nbsp; Card: <code id="vitalsUid">—</code></p>
+                    <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.3rem;">
+                        Fallback: Enter readings if sensors are offline
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label for="inputHR">❤️ Heart Rate (bpm)</label>
+                    <input type="number" id="inputHR" placeholder="e.g. 78" min="30" max="200" step="1">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="inputTemp">🌡️ Temperature (°F)</label>
+                        <input type="number" id="inputTemp" placeholder="e.g. 98.6" min="90" max="110" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputSpO2">🫁 SpO2 (%)</label>
+                        <input type="number" id="inputSpO2" placeholder="e.g. 97" min="50" max="100" step="1">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn-secondary" onclick="goToIdle()">← Cancel</button>
+                    <button class="btn-primary" onclick="submitVitals()">▶ Analyze Health →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 4. SCANNING / PROCESSING ── -->
+        <div class="screen" id="screen-scanning">
+            <div class="scanning-card">
+                <div class="scanning-spinner"></div>
+                <h2 id="scanMsg">Reading sensor data...</h2>
+                <p>Collecting vitals from GramNode sensors</p>
+            </div>
+        </div>
+
+        <!-- ── 5. RESULTS ── -->
+        <div class="screen" id="screen-result">
+            <div class="result-card">
+                <div class="result-header">
+                    <span class="result-emoji" id="resultEmoji">😊</span>
+                    <h2 class="result-greeting" id="resultGreeting">Namaste!</h2>
+                    <p class="result-status green" id="resultStatusText">Your health looks great today!</p>
+                </div>
+
+                <div class="result-vitals">
+                    <div class="result-vital ok" id="resHR">
+                        <span class="icon">❤️</span>
+                        <div class="value">–</div>
+                        <div class="unit">bpm</div>
+                        <div class="label">Heart Rate</div>
+                    </div>
+                    <div class="result-vital ok" id="resTemp">
+                        <span class="icon">🌡️</span>
+                        <div class="value">–</div>
+                        <div class="unit">°F</div>
+                        <div class="label">Temperature</div>
+                    </div>
+                    <div class="result-vital ok" id="resSpO2">
+                        <span class="icon">🫁</span>
+                        <div class="value">–</div>
+                        <div class="unit">%</div>
+                        <div class="label">Oxygen Level</div>
+                    </div>
+                </div>
+
+                <div class="result-message green" id="resultMessage">
+                    All your vital signs are within normal range.
+                </div>
+
+                <!-- ── LAYER 2: Early Detection Alert ── -->
+                <div class="early-detect-alert hidden" id="earlyDetectAlert">
+                    <div class="early-detect-icon">🔬</div>
+                    <div class="early-detect-content">
+                        <h4>⚠ Early Detection Alert — Layer 2</h4>
+                        <p id="earlyDetectMsg">Trend analysis detected subtle changes in your health.</p>
+                    </div>
+                </div>
+
+                <div class="escalation-notice hidden" id="escalationNotice">
+                    <span>↑ Risk escalated from ROUTINE to OBSERVATION due to deteriorating trend</span>
+                </div>
+
+                <div class="trend-summary hidden" id="resultTrend">
+                    <h4>📈 Preventive Trend Analysis — Compared to past visits</h4>
+                    <div class="trend-row"><span class="label">❤️ Heart Rate</span><span id="trendHR">—</span></div>
+                    <div class="trend-row"><span class="label">🌡️ Temperature</span><span id="trendTemp">—</span></div>
+                    <div class="trend-row"><span class="label">🫁 Oxygen Level</span><span id="trendSpO2">—</span></div>
+                    <div class="trend-details hidden" id="trendDetails"></div>
+                </div>
+
+                <div class="result-actions">
+                    <button class="btn-history" onclick="showHistory()">📋 Past Visits</button>
+                    <button class="btn-symptoms hidden" id="btnSymptoms" onclick="startSymptomCheck()">🩺 Symptom Check →</button>
+                    <button class="btn-done" onclick="finishCheckup()">✓ Done</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 6. SYMPTOM QUESTIONNAIRE ── -->
+        <div class="screen" id="screen-symptoms">
+            <div class="register-card">
+                <div style="text-align: center; margin-bottom: 1.2rem;">
+                    <span style="font-size: 2.5rem;">🩺</span>
+                    <h2 style="margin-top: 0.3rem;">Health Checkup Questions</h2>
+                    <p class="subtitle">Please answer a few questions to help us understand your condition</p>
+                    <div class="symptom-progress" id="symptomProgress">
+                        <div class="symptom-progress-bar" id="symptomProgressBar"></div>
+                    </div>
+                </div>
+
+                <div id="symptomQuestionArea">
+                    <!-- Questions are dynamically inserted here -->
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn-secondary" onclick="skipSymptoms()">← Skip</button>
+                    <button class="btn-primary" id="btnNextQ" onclick="nextQuestion()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 7. PREDICTION RESULTS ── -->
+        <div class="screen" id="screen-prediction">
+            <div class="result-card">
+                <div class="result-header">
+                    <span class="result-emoji">🔬</span>
+                    <h2 class="result-greeting">Health Analysis Complete</h2>
+                    <p class="result-status yellow">Based on your vitals and symptoms</p>
+                </div>
+
+                <div id="predictionList">
+                    <!-- Predictions are dynamically inserted here -->
+                </div>
+
+                <div class="prediction-disclaimer">
+                    <p>⚕️ <strong>Note:</strong> This is an AI-assisted screening, not a diagnosis. Please consult the health worker for proper evaluation.</p>
+                </div>
+
+                <div class="result-actions">
+                    <button class="btn-history" onclick="showHistory()">📋 Past Visits</button>
+                    <button class="btn-done" onclick="finishCheckup()">✓ Done</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 8. THANK YOU ── -->
+        <div class="screen" id="screen-thankyou">
+            <div class="thankyou-card">
+                <span class="thankyou-emoji">🙏</span>
+                <h2>Dhanyavad!</h2>
+                <p>Thank you for your visit. Stay healthy!</p>
+                <p class="auto-return">Returning to home screen shortly...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="/static/js/tts.js"></script>
+    <script src="/static/js/kiosk.js"></script>
+</body>
+</html>

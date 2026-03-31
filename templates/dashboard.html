@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GramNode — Health Kiosk Dashboard</title>
+    <meta name="description" content="Decentralized preventive health monitoring for rural Anganwadis and Primary Health Centres">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
+
+    <!-- ═══ HEADER ═══ -->
+    <header class="header">
+        <div class="header-brand">
+            <span class="logo">⚕</span>
+            <h1>GramNode</h1>
+            <span class="subtitle">Health Kiosk</span>
+        </div>
+        <div class="header-status">
+            <div class="connection-indicator" id="connStatus">
+                <span class="dot"></span>
+                <span class="label">Connecting...</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn-simulate" onclick="toggleSimPanel()">⚡ Simulate Scan</button>
+        </div>
+    </header>
+
+    <!-- ═══ STATS BAR ═══ -->
+    <div class="stats-bar">
+        <div class="stat-card" id="statPatients">
+            <div class="stat-value">–</div>
+            <div class="stat-label">Patients</div>
+        </div>
+        <div class="stat-card" id="statVisits">
+            <div class="stat-value">–</div>
+            <div class="stat-label">Total Visits</div>
+        </div>
+        <div class="stat-card stat-critical" id="statAlerts">
+            <div class="stat-value">–</div>
+            <div class="stat-label">Critical Alerts</div>
+        </div>
+        <div class="stat-card" id="statSync">
+            <div class="stat-value">–</div>
+            <div class="stat-label">Pending Sync</div>
+        </div>
+    </div>
+
+    <!-- ═══ MAIN DASHBOARD ═══ -->
+    <main class="dashboard">
+        <!-- LEFT: LIVE SCAN PANEL -->
+        <section class="scan-panel" id="scanPanel">
+            <div class="panel-header">
+                <h2>📡 Live Scan</h2>
+            </div>
+
+            <!-- Waiting State -->
+            <div class="scan-waiting" id="scanWaiting">
+                <div class="rfid-icon">📶</div>
+                <p>Waiting for RFID scan...</p>
+                <p class="hint">Place patient's tag on the reader</p>
+            </div>
+
+            <!-- Scan Result (initially hidden) -->
+            <div class="scan-result hidden" id="scanResult">
+                <!-- Risk Badge -->
+                <div class="risk-badge green" id="riskBadge">
+                    <span class="risk-level" id="riskLevel">🟢 ROUTINE</span>
+                    <span class="risk-label" id="riskLabel">All Vitals Normal</span>
+                </div>
+
+                <!-- Patient Info -->
+                <div class="patient-info">
+                    <h3 id="patientName">–</h3>
+                    <div class="patient-meta">
+                        <span id="patientAge"></span>
+                        <span id="patientGender"></span>
+                        <span id="patientVillage"></span>
+                        <span class="uid-badge" id="patientUid">UID: –</span>
+                    </div>
+                </div>
+
+                <!-- Vitals Grid -->
+                <div class="vitals-grid">
+                    <div class="vital-card" id="vitalHR">
+                        <div class="vital-label">Heart Rate</div>
+                        <div class="vital-value"><span id="valHR">–</span> <small>bpm</small></div>
+                        <div class="vital-score">MEWS: <span id="scoreHR">0</span></div>
+                    </div>
+                    <div class="vital-card" id="vitalTemp">
+                        <div class="vital-label">Temperature</div>
+                        <div class="vital-value"><span id="valTemp">–</span> <small>°F</small></div>
+                        <div class="vital-score">MEWS: <span id="scoreTemp">0</span></div>
+                    </div>
+                    <div class="vital-card" id="vitalSpO2">
+                        <div class="vital-label">SpO2</div>
+                        <div class="vital-value"><span id="valSpO2">–</span> <small>%</small></div>
+                        <div class="vital-score">MEWS: <span id="scoreSpO2">0</span></div>
+                    </div>
+                </div>
+
+                <!-- MEWS Score -->
+                <div class="mews-display">
+                    <span class="mews-label">Total MEWS Score</span>
+                    <span class="mews-value" id="mewsScore">0</span>
+                </div>
+
+                <!-- Trend Analysis -->
+                <div class="trend-panel" id="trendPanel">
+                    <h4>📈 Trend Analysis (Layer 2)</h4>
+                    <div class="trend-items" id="trendItems">
+                        <p class="no-trend">No previous visits for comparison</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT: PATIENT REGISTRY + HISTORY -->
+        <section class="patients-panel">
+            <div class="panel-header">
+                <h2>👥 Patient Registry</h2>
+                <span class="patient-count" id="patientCount">0 patients</span>
+            </div>
+
+            <div class="patient-table-wrap">
+                <table class="patient-table" id="patientTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Age</th>
+                            <th>Village</th>
+                            <th>Visits</th>
+                            <th>Last Visit</th>
+                            <th>Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patientTableBody">
+                        <tr><td colspan="6" class="empty-row">Loading patients...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Visit History -->
+            <div class="history-panel" id="historyPanel">
+                <div class="panel-header">
+                    <h3>📋 Visit History — <span id="historyPatientName">Select a patient</span></h3>
+                </div>
+                <div class="history-content" id="historyContent">
+                    <p class="hint">Click any patient above to view their visit history and trends</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══ SIMULATE PANEL (floating) ═══ -->
+    <div class="sim-panel hidden" id="simPanel">
+        <h3>⚡ Simulate Scan</h3>
+        <p>Select a demo scenario or enter custom vitals:</p>
+        <div class="sim-scenarios" id="simScenarios"></div>
+        <div class="sim-custom">
+            <h4>Custom Scan</h4>
+            <div class="sim-inputs">
+                <input type="text" id="simUid" placeholder="UID (e.g. A1B2C3D4)" value="F1F2F3F4">
+                <input type="number" id="simHR" placeholder="Heart Rate" value="78" step="1">
+                <input type="number" id="simTemp" placeholder="Temp °F" value="98.6" step="0.1">
+                <input type="number" id="simSpO2" placeholder="SpO2 %" value="97" step="1">
+                <button class="btn-sim-run" onclick="runCustomSim()">▶ Run Scan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ CRITICAL ALERT OVERLAY ═══ -->
+    <div class="alert-overlay hidden" id="alertOverlay">
+        <div class="alert-content">
+            <div class="alert-icon">⚠️</div>
+            <h1>CRITICAL ALERT</h1>
+            <p id="alertMessage">Patient requires immediate attention</p>
+            <button onclick="dismissAlert()">ACKNOWLEDGE</button>
+        </div>
+    </div>
+
+    <!-- ═══ SCRIPTS ═══ -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
